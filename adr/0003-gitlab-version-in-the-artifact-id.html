@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>3. The version of GitLab is in the artifact id</title>
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/setup.js"></script><script defer src="../js/site.js"></script>
+<link rel="describedby" href="../llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="../index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="../user-guide.html">User guide</a></li>
+<li><a href="../schema.html">Schema</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="../adr/index.html" class="current" aria-current="true">Decisions</a></li>
+<li><a href="../build.html">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>3. The version of GitLab is in the artifact id</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">3. The version of GitLab is in the artifact id</a></span><ul class="sectlevel1">
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>Status:</strong> accepted<br>
+<strong>Date:</strong> 2026-12-31</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="context"><a class="anchor" href="#context"></a>Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Two things change this library, independently of each other:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>GitLab</strong>: a new version each month, with another schema. The right one for a user is the one of their server.</p>
+</li>
+<li>
+<p><strong>The generator</strong>: other builders for the same schema. The right one is the latest.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>One version number can not say both. These solutions were compared:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Only semantic versioning</strong>, <code>1.4.0</code>: a table has to say which version is for which GitLab. A field removed by GitLab would need a major version, although the library did not change.</p>
+</li>
+<li>
+<p><strong>The version of GitLab as version</strong>, <code>18.11.0</code>: easy to find. But a breaking change of the generator has no place in the number. And build tools take the highest version of a library: a transitive dependency can replace the schema of <code>18.11</code> by the one of <code>19.2</code>, without a message.</p>
+</li>
+<li>
+<p><strong>Both in the version</strong>, <code>18.11-1.0.0</code>: the order of such versions depends on the build tool, and the update to another GitLab is still proposed as an ordinary one.</p>
+</li>
+<li>
+<p><strong>The version of GitLab in the artifact id</strong>: used when a library exists for several versions of a platform, as the libraries for Scala (<code>_2.13</code>) or the runtimes of Apache Iceberg for Spark (<code>iceberg-spark-runtime-3.5_2.12</code>).</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="decision"><a class="anchor" href="#decision"></a>Decision</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>org.gitlab4j:gitlab4j-graphql-builders-19.5:1.0.0</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The group id does not change.</p>
+</li>
+<li>
+<p>The artifact id ends with the version of GitLab, major and minor. The patch versions of GitLab are for corrections: a change of the schema in one of them is a new version of the same artifact.</p>
+</li>
+<li>
+<p>The version is the one of <a href="0002-semantic-versioning.html">ADR 2</a>. The same version means the same generator for all the versions of GitLab: a new GitLab is published with the current version, it does not start again at <code>1.0.0</code>.</p>
+</li>
+<li>
+<p>The schema comes from a server with a released version of GitLab. <code>gitlab.com</code> is between two versions.</p>
+</li>
+<li>
+<p>The Java packages do not change. The Gradle metadata declares the common capability <code>org.gitlab4j:gitlab4j-graphql-builders</code>, so two artifacts in the same build are an error.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="consequences"><a class="anchor" href="#consequences"></a>Consequences</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>The update to another GitLab is a choice, made with the update of the server. The tools which propose updates only propose the ones of the generator.</p>
+</li>
+<li>
+<p>Changing the GitLab version is a change of the artifact id and nothing else, if the fields still exist. The compiler finds the others.</p>
+</li>
+<li>
+<p>Maven does not know the capability: with two artifacts, the first one of the classpath wins without a message.</p>
+</li>
+<li>
+<p>Not every combination exists. A new version of the generator is published for the latest GitLab, and for an older one when somebody needs it.</p>
+</li>
+<li>
+<p>A git tag has both: <code>19.5-1.0.0</code>.</p>
+</li>
+<li>
+<p>Each version of GitLab is a new artifact of about 35 MB on Maven Central, two thirds of it Javadoc.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-31 03:18:59 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

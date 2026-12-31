@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>User guide</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html" class="current" aria-current="page">User guide</a></li>
+<li><a href="schema.html">Schema</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="adr/index.html">Decisions</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>User guide</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">User guide</a></span><ul class="sectlevel1">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#write-a-query-and-generate-the-client">Write a query and generate the client</a></li>
+<li><a href="#build-tools">With Gradle or Maven</a></li>
+<li><a href="#use-the-client">Use the client</a></li>
+<li><a href="#more">More</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>In this guide you write a query for GitLab, and generate a client for it.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start"></a>Before you start</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>You need Java 17 or later, and <a href="https://www.jbang.dev">JBang</a>, which runs a single Java file. With Gradle or Maven, see <a href="#build-tools">below</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="write-a-query-and-generate-the-client"><a class="anchor" href="#write-a-query-and-generate-the-client"></a>Write a query and generate the client</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Create <code>GenerateClient.java</code>, at the root of your project:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java"><span class="fold-block">///usr/bin/env jbang "$0" "$@" ; exit $?
+//JAVA 17+
+//DEPS org.gitlab4j:gitlab4j-graphql-builders-19.5:1.0.0
+//DEPS fr.jmini.graphql-client-generator:graphql-client-generator:1.0.0
+
+</span><span class="fold-block hide-when-folded">import java.nio.file.Path;
+
+import org.gitlab4j.graphql.builder.GitLabCg;
+
+import fr.jmini.gql.schema.model.Schema;
+import fr.jmini.gqlcg.client.SmallRyeClientGenerator;
+import fr.jmini.gqlcg.query.SelectedOperations;
+import fr.jmini.gqlcg.schema.Schemas;
+
+</span><span class="fold-block">public class GenerateClient {
+
+    public static void main(String... args) {
+        SelectedOperations queries = new GitLabCg() <i class="conum" data-value="1"></i><b>(1)</b>
+                .query(q -&gt; q.project(p -&gt; p
+                        .id()
+                        .name()
+                        .labels(l -&gt; l.nodes(n -&gt; n.title()), f -&gt; f.after()))) <i class="conum" data-value="2"></i><b>(2)</b>
+                .build();
+
+        Schema schema = Schemas.readResource(GitLabCg.class,
+                "/org/gitlab4j/graphql/gitlab-graphqlschema.json"); <i class="conum" data-value="3"></i><b>(3)</b>
+
+        SmallRyeClientGenerator generator = new SmallRyeClientGenerator(schema,
+                "example.gitlab.api", "GitLabApi", "example.gitlab.model"); <i class="conum" data-value="4"></i><b>(4)</b>
+        System.out.println(generator.generateTo(Path.of("src/main/java"), queries)); <i class="conum" data-value="5"></i><b>(5)</b>
+    }
+}
+</span></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td><code>GitLabCg</code> is the start of all the queries. Mutations are written the same way, with <code>.mutation(..)</code></td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>A field with arguments has a second block. The labels come in pages: <code>after()</code> selects the argument which asks for the next page</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>The schema is in the library</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>The package and the name of the interface, then the package of the other classes. These two packages must contain only generated code: their old files are deleted</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>Prints what changed</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Run it:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-shell" data-lang="shell">jbang GenerateClient.java</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The result is an interface with one method for each query, and a class for each type that you selected:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java"><span class="fold-block">package example.gitlab.api;
+
+</span><span class="fold-block hide-when-folded">import org.eclipse.microprofile.graphql.Id;
+import org.eclipse.microprofile.graphql.Name;
+import org.eclipse.microprofile.graphql.NonNull;
+import org.eclipse.microprofile.graphql.Query;
+
+import example.gitlab.model.Project;
+import io.smallrye.graphql.client.typesafe.api.GraphQLClientApi;
+import io.smallrye.graphql.client.typesafe.api.NestedParameter;
+
+</span><span class="fold-block">@GraphQLClientApi
+public interface GitLabApi {
+
+    /**
+     * Find a project.
+     */
+    @Query("project")
+    Project project(@Name("fullPath") @NonNull @Id String fullPath, @NestedParameter("labels") @Name("after") String labelsAfter);
+}
+</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>fullPath</code> is a parameter, although the query does not name it: GitLab requires it.</p>
+</div>
+<div class="paragraph">
+<p>Commit the generated files. When you need another field, change the query and run the program again.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="build-tools"><a class="anchor" href="#build-tools"></a>With Gradle or Maven</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Put the program in its own source set or module: your application must not depend on the builders. The dependencies are the ones of the lines <code>//DEPS</code>:</p>
+</div>
+<div id="tabs-1" class="openblock tabs is-loading">
+<div class="content">
+<div class="ulist tablist">
+<ul>
+<li id="tabs-1-gradle" class="tab">
+<p>Gradle</p>
+</li>
+<li id="tabs-1-maven" class="tab">
+<p>Maven</p>
+</li>
+</ul>
+</div>
+<div id="tabs-1-gradle--panel" class="tabpanel" aria-labelledby="tabs-1-gradle">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-groovy" data-lang="groovy">sourceSets {
+    codegen
+}
+
+dependencies {
+    codegenImplementation 'org.gitlab4j:gitlab4j-graphql-builders-19.5:1.0.0'
+    codegenImplementation 'fr.jmini.graphql-client-generator:graphql-client-generator:1.0.0'
+}
+
+tasks.register('generateClient', JavaExec) {
+    classpath = sourceSets.codegen.runtimeClasspath
+    mainClass = 'GenerateClient'
+}</code></pre>
+</div>
+</div>
+</div>
+<div id="tabs-1-maven--panel" class="tabpanel" aria-labelledby="tabs-1-maven">
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-xml" data-lang="xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.gitlab4j&lt;/groupId&gt;
+    &lt;artifactId&gt;gitlab4j-graphql-builders-19.5&lt;/artifactId&gt;
+    &lt;version&gt;1.0.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;fr.jmini.graphql-client-generator&lt;/groupId&gt;
+    &lt;artifactId&gt;graphql-client-generator&lt;/artifactId&gt;
+    &lt;version&gt;1.0.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="use-the-client"><a class="anchor" href="#use-the-client"></a>Use the client</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The generated interface is for the type-safe client of <a href="https://smallrye.io/smallrye-graphql/">SmallRye GraphQL</a>, used by Quarkus for example. Your program needs this library. Compile it with the option <code>-parameters</code>: the variables of the queries then have the names of the parameters, <code>$fullPath</code> and not <code>$arg0</code>.</p>
+</div>
+<div class="paragraph">
+<p>For GraphQL documents (<code>.graphql</code>), or a class for the dynamic client of SmallRye, use another generator with the same queries.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="more"><a class="anchor" href="#more"></a>More</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The documentation of <a href="https://github.com/jmini/graphql-client-generator">GraphQL Client Generator</a> explains what a query can have (names of the classes and methods, unions, input objects), and the options of the clients.</p>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-31 09:56:36 +0100
+</div>
+</div>
+<script src="js/asciidoctor-tabs.js"></script>
+</div>
+  </div>
+</div>
+</body>
+</html>

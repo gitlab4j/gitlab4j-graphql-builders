@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>2. Semantic versioning</title>
+<link rel="stylesheet" href="../css/site.css">
+<script src="../js/setup.js"></script><script defer src="../js/site.js"></script>
+<link rel="describedby" href="../llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="../index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="../user-guide.html">User guide</a></li>
+<li><a href="../schema.html">Schema</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="../adr/index.html" class="current" aria-current="true">Decisions</a></li>
+<li><a href="../build.html">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>2. Semantic versioning</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">2. Semantic versioning</a></span><ul class="sectlevel1">
+<li><a href="#context">Context</a></li>
+<li><a href="#decision">Decision</a></li>
+<li><a href="#consequences">Consequences</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>Status:</strong> accepted<br>
+<strong>Date:</strong> 2026-12-27</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="context"><a class="anchor" href="#context"></a>Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The users write their queries with the builders. They need to know if a new version can break this code.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="decision"><a class="anchor" href="#decision"></a>Decision</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The versions follow <a href="https://semver.org">Semantic Versioning 2.0.0</a>, from <code>1.0.0</code>. The public API is the builders and the schema in the library.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Version</th>
+<th class="tableblock halign-left valign-top">What can change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Major</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For the same schema, a query which was written with the builders does not compile, or means something else. For example after a major version of GraphQL Client Generator</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Minor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">For the same schema, the builders can do more</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Patch</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Corrections, for example of the type of an id</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="consequences"><a class="anchor" href="#consequences"></a>Consequences</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>The version says nothing about the schema. A new schema can remove a field, and GitLab decides when: <a href="0003-gitlab-version-in-the-artifact-id.html">ADR 3</a> is about this.</p>
+</li>
+<li>
+<p>A new version of the generator is judged by its effect on the builders, not by its own number.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-27 06:10:28 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

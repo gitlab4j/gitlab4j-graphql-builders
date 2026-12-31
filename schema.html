@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Schema</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><a href="schema.html" class="current" aria-current="page">Schema</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="adr/index.html">Decisions</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Schema</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Schema</a></span><ul class="sectlevel1">
+<li><a href="#your-server-and-the-schema">Your server and the schema</a></li>
+<li><a href="#experiments">Experiments</a></li>
+<li><a href="#corrections">Corrections</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>The builders are generated from the schema of GitLab: the answer of a server to the introspection query. It is in the library, as <code>/org/gitlab4j/graphql/gitlab-graphqlschema.json</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="your-server-and-the-schema"><a class="anchor" href="#your-server-and-the-schema"></a>Your server and the schema</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The version of GitLab is in the name of the library: <code>gitlab4j-graphql-builders-19.5</code> has the schema of GitLab 19.5. The version after it is the one of the library itself, see <a href="adr/0003-gitlab-version-in-the-artifact-id.html">ADR 3</a>. Take the library for the version of your server, or the last one before it.</p>
+</div>
+<div class="paragraph">
+<p>The schema changes with each version of GitLab. If your server is older than the schema of the library, a field can be missing on the server, and it refuses the query. If your server is newer, you do not see its new fields.</p>
+</div>
+<div class="paragraph">
+<p>The builders have all the fields of the schema, including the deprecated ones and the ones which need a paid tier of GitLab.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="experiments"><a class="anchor" href="#experiments"></a>Experiments</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>GitLab marks a new field as deprecated as long as it is an experiment, for example the query <code>workItem</code>. In the builders, only the real deprecations are <code>@Deprecated</code>. For an experiment, the Javadoc says <code>Status: Experiment</code>: GitLab can change or remove it at any time. <code>$_addAllFields()</code> selects neither of them.</p>
+</div>
+<div class="paragraph">
+<p>The generated client has <code>@Deprecated</code> for both, unless the generator gets the same rule as last parameter:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">new SmallRyeClientGenerator(schema, "example.gitlab.api", "GitLabApi", "example.gitlab.model",
+        "gitlab", <i class="conum" data-value="1"></i><b>(1)</b>
+        Map.of(), <i class="conum" data-value="2"></i><b>(2)</b>
+        reason -&gt; !reason.contains("Status: Experiment"));</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The name of the client in the configuration</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>No Java classes for the scalars of GitLab</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="corrections"><a class="anchor" href="#corrections"></a>Corrections</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>GitLab returns some ids as <code>ID</code>, but expects a precise type as argument of a mutation. The builders have the precise type:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Field</th>
+<th class="tableblock halign-left valign-top">In the schema</th>
+<th class="tableblock halign-left valign-top">In the builders</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Board.id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ID</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BoardID</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BoardList.id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ID</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ListID</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Todo.id</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ID</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TodoID</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The schema in the library stays as GitLab gave it. The list of the corrections is in <code>GenerateBuildersTest</code>. When a new schema has the right type, the generator fails and asks to remove the correction.</p>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-31 03:38:09 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

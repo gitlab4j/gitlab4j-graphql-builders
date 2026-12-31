@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>Build and release</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><a href="schema.html">Schema</a></li>
+<li><details><summary class="current">Project</summary>
+<ul>
+<li><a href="adr/index.html">Decisions</a></li>
+<li><a href="build.html" class="current" aria-current="page">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>Build and release</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">Build and release</a></span><ul class="sectlevel1">
+<li><a href="#build">Build</a></li>
+<li><a href="#update-the-schema">Update the schema</a></li>
+<li><a href="#for-project-maintainers">For project maintainers</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Built with Gradle 9. A Java 17 toolchain compiles and runs the tests.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="build"><a class="anchor" href="#build"></a>Build</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Command to compile and run all the tests:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew build</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The classes in <code>src/main/java</code> are generated, do not edit them. <code>generateBuilders</code>, a part of <code>build</code>, compares them with the schema. When something changed, it updates them and fails: check the difference with git, then run it again.</p>
+</div>
+<div class="paragraph">
+<p>The build fails if the code written by hand is not formatted. Command to format it, with Spotless:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew spotlessApply</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Command to deploy to your local maven repository:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew publishToMavenLocal</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Command to build the documentation page:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew asciidoctor</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The output of this command is an HTML page located at <code>&lt;git repo root&gt;/build/docs/html5/index.html</code>.
+The look comes from <a href="https://github.com/jmini/asciidoctorj-site-backend">asciidoctorj-site-backend</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="update-the-schema"><a class="anchor" href="#update-the-schema"></a>Update the schema</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew downloadSchema -Purl=https://gitlab.example.com/api/graphql
+./gradlew generateBuilders</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The version of GitLab is in the artifact id. Set <code>gitlabVersion</code> in <code>gradle.properties</code> to the one of the server, without the patch version, and change it in <code>README.md</code> and in <code>examples/GenerateClient.java</code>. The page <em>Help</em> of the server shows it.</p>
+</div>
+<div class="paragraph">
+<p>Without <code>-Purl</code>, the schema comes from <code>gitlab.com</code>, which is between two versions: only for a try, not for a release. If the server needs a token, set the environment variable <code>GRAPHQL_AUTHORIZATION</code> to the value of the header <code>Authorization</code>.</p>
+</div>
+<div class="paragraph">
+<p><code>examples/GenerateClient.java</code> is the program of the user guide. Run it again in the folder <code>examples</code> when the generated client can be different.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="for-project-maintainers"><a class="anchor" href="#for-project-maintainers"></a>For project maintainers</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A release is published to Maven Central (Central Portal) with <a href="https://jreleaser.org/">JReleaser</a>:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><code>publish</code> writes the artifacts to <code>build/staging-deploy</code>. Nothing leaves the computer.</p>
+</li>
+<li>
+<p><code>jreleaserDeploy</code> checks the POM, signs the artifacts, uploads them and waits until they are published. It does nothing for a <code>SNAPSHOT</code> version.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>JReleaser reads the credentials from environment variables, or from its configuration file in <code>~/.jreleaser/</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>JRELEASER_MAVENCENTRAL_USERNAME</code>, <code>JRELEASER_MAVENCENTRAL_PASSWORD</code>: user token of the Central Portal</p>
+</li>
+<li>
+<p><code>JRELEASER_GPG_PUBLIC_KEY</code>, <code>JRELEASER_GPG_SECRET_KEY</code>, <code>JRELEASER_GPG_PASSPHRASE</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Command to perform a release, from the <code>main</code> branch:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew release -Prelease.useAutomaticVersion=true</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The tag has both versions, for example <code>19.5-1.0.0</code>.</p>
+</div>
+<div class="paragraph">
+<p>To publish the same version of the library for another GitLab, update the schema, then give the versions:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew release -Prelease.useAutomaticVersion=true -Prelease.releaseVersion=1.0.0 -Prelease.newVersion=1.0.1-SNAPSHOT</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Command to upload the documentation page on GitHub pages, which is also a part of the release:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./gradlew gitPublishPush</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-31 03:18:59 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>

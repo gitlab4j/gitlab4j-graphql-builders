@@ -1,0 +1,235 @@
+// Page: index.html
+= GitLab4J GraphQL builders
+
+Java builders to write queries for the https://docs.gitlab.com/api/graphql/[GraphQL API of GitLab]. The compiler checks the queries, and the IDE completes them.
+
+[source,java,indent=0]
+----
+        SelectedOperations selected = new GitLabCg()
+                .query(q -> q.project(p -> p.id().name().labels(l -> l.nodes(n -> n.title()), f -> f.after())))
+                .build();
+----
+
+== What it is for
+
+With GraphQL, a program asks for the fields it needs. The API of GitLab has more than 3000 types: a project wants the classes for its own queries only, not for the whole API.
+
+. You write the queries with the builders of this library.
+. https://github.com/jmini/graphql-client-generator[GraphQL Client Generator] generates a client, which only has what you selected.
+. Your program uses this client. It needs neither this library nor the generator.
+
+The library contains the builders, generated from the schema of GitLab, and the schema itself.
+
+== Which library of GitLab4J?
+
+[cols="1,2"]
+|===
+|Library |Choose it when
+
+|https://github.com/gitlab4j/gitlab4j-api[GitLab4J API] |You use the REST API: a complete client, nothing to generate
+|GitLab4J GraphQL builders |What you need is only in the GraphQL API, for example the work items, or you want several things in one request
+|===
+
+They do not depend on each other. A project can use both.
+
+== Documentation
+
+* xref:user-guide.adoc[User guide]: from a query to a client
+* xref:schema.adoc[Schema]: where it comes from, and what the builders correct
+* xref:adr/index.adoc[Architecture decision records]
+* xref:build.adoc[Build and release]
+
+// Page: user-guide.html
+:builders-artifact: gitlab4j-graphql-builders-19.5
+:builders-group: org.gitlab4j
+:builders-version: 1.0.0
+= User guide
+
+In this guide you write a query for GitLab, and generate a client for it.
+
+== Before you start
+
+You need Java 17 or later, and https://www.jbang.dev[JBang], which runs a single Java file. With Gradle or Maven, see xref:#build-tools[below].
+
+== Write a query and generate the client
+
+Create `GenerateClient.java`, at the root of your project:
+
+[source,java]
+----
+///usr/bin/env jbang "$0" "$@" ; exit $?
+//JAVA 17+
+//DEPS org.gitlab4j:gitlab4j-graphql-builders-19.5:1.0.0
+//DEPS fr.jmini.graphql-client-generator:graphql-client-generator:1.0.0
+
+import java.nio.file.Path;
+
+import org.gitlab4j.graphql.builder.GitLabCg;
+
+import fr.jmini.gql.schema.model.Schema;
+import fr.jmini.gqlcg.client.SmallRyeClientGenerator;
+import fr.jmini.gqlcg.query.SelectedOperations;
+import fr.jmini.gqlcg.schema.Schemas;
+
+public class GenerateClient {
+
+    public static void main(String... args) {
+        SelectedOperations queries = new GitLabCg() // <1>
+                .query(q -> q.project(p -> p
+                        .id()
+                        .name()
+                        .labels(l -> l.nodes(n -> n.title()), f -> f.after()))) // <2>
+                .build();
+
+        Schema schema = Schemas.readResource(GitLabCg.class,
+                "/org/gitlab4j/graphql/gitlab-graphqlschema.json"); // <3>
+
+        SmallRyeClientGenerator generator = new SmallRyeClientGenerator(schema,
+                "example.gitlab.api", "GitLabApi", "example.gitlab.model"); // <4>
+        System.out.println(generator.generateTo(Path.of("src/main/java"), queries)); // <5>
+    }
+}
+----
+<1> `GitLabCg` is the start of all the queries. Mutations are written the same way, with `.mutation(..)`
+<2> A field with arguments has a second block. The labels come in pages: `after()` selects the argument which asks for the next page
+<3> The schema is in the library
+<4> The package and the name of the interface, then the package of the other classes. These two packages must contain only generated code: their old files are deleted
+<5> Prints what changed
+
+Run it:
+
+[source,shell]
+----
+jbang GenerateClient.java
+----
+
+The result is an interface with one method for each query, and a class for each type that you selected:
+
+[source,java]
+----
+package example.gitlab.api;
+
+import org.eclipse.microprofile.graphql.Id;
+import org.eclipse.microprofile.graphql.Name;
+import org.eclipse.microprofile.graphql.NonNull;
+import org.eclipse.microprofile.graphql.Query;
+
+import example.gitlab.model.Project;
+import io.smallrye.graphql.client.typesafe.api.GraphQLClientApi;
+import io.smallrye.graphql.client.typesafe.api.NestedParameter;
+
+@GraphQLClientApi
+public interface GitLabApi {
+
+    /**
+     * Find a project.
+     */
+    @Query("project")
+    Project project(@Name("fullPath") @NonNull @Id String fullPath, @NestedParameter("labels") @Name("after") String labelsAfter);
+}
+----
+
+`fullPath` is a parameter, although the query does not name it: GitLab requires it.
+
+Commit the generated files. When you need another field, change the query and run the program again.
+
+[#build-tools]
+== With Gradle or Maven
+
+Put the program in its own source set or module: your application must not depend on the builders. The dependencies are the ones of the lines `//DEPS`:
+
+[tabs]
+======
+Gradle::
++
+[source,groovy,subs=attributes+]
+----
+sourceSets {
+    codegen
+}
+
+dependencies {
+    codegenImplementation '{builders-group}:{builders-artifact}:{builders-version}'
+    codegenImplementation 'fr.jmini.graphql-client-generator:graphql-client-generator:1.0.0'
+}
+
+tasks.register('generateClient', JavaExec) {
+    classpath = sourceSets.codegen.runtimeClasspath
+    mainClass = 'GenerateClient'
+}
+----
+
+Maven::
++
+[source,xml,subs=attributes+]
+----
+<dependency>
+    <groupId>{builders-group}</groupId>
+    <artifactId>{builders-artifact}</artifactId>
+    <version>{builders-version}</version>
+</dependency>
+<dependency>
+    <groupId>fr.jmini.graphql-client-generator</groupId>
+    <artifactId>graphql-client-generator</artifactId>
+    <version>1.0.0</version>
+</dependency>
+----
+======
+
+== Use the client
+
+The generated interface is for the type-safe client of https://smallrye.io/smallrye-graphql/[SmallRye GraphQL], used by Quarkus for example. Your program needs this library. Compile it with the option `-parameters`: the variables of the queries then have the names of the parameters, `$fullPath` and not `$arg0`.
+
+For GraphQL documents (`.graphql`), or a class for the dynamic client of SmallRye, use another generator with the same queries.
+
+== More
+
+The documentation of https://github.com/jmini/graphql-client-generator[GraphQL Client Generator] explains what a query can have (names of the classes and methods, unions, input objects), and the options of the clients.
+
+// Page: schema.html
+:builders-artifact: gitlab4j-graphql-builders-19.5
+:gitlab-version: 19.5
+= Schema
+
+The builders are generated from the schema of GitLab: the answer of a server to the introspection query. It is in the library, as `/org/gitlab4j/graphql/gitlab-graphqlschema.json`.
+
+== Your server and the schema
+
+The version of GitLab is in the name of the library: `{builders-artifact}` has the schema of GitLab {gitlab-version}. The version after it is the one of the library itself, see xref:adr/0003-gitlab-version-in-the-artifact-id.adoc[ADR 3]. Take the library for the version of your server, or the last one before it.
+
+The schema changes with each version of GitLab. If your server is older than the schema of the library, a field can be missing on the server, and it refuses the query. If your server is newer, you do not see its new fields.
+
+The builders have all the fields of the schema, including the deprecated ones and the ones which need a paid tier of GitLab.
+
+[#experiments]
+== Experiments
+
+GitLab marks a new field as deprecated as long as it is an experiment, for example the query `workItem`. In the builders, only the real deprecations are `@Deprecated`. For an experiment, the Javadoc says `Status: Experiment`: GitLab can change or remove it at any time. `$_addAllFields()` selects neither of them.
+
+The generated client has `@Deprecated` for both, unless the generator gets the same rule as last parameter:
+
+[source,java]
+----
+new SmallRyeClientGenerator(schema, "example.gitlab.api", "GitLabApi", "example.gitlab.model",
+        "gitlab", // <1>
+        Map.of(), // <2>
+        reason -> !reason.contains("Status: Experiment"));
+----
+<1> The name of the client in the configuration
+<2> No Java classes for the scalars of GitLab
+
+[#corrections]
+== Corrections
+
+GitLab returns some ids as `ID`, but expects a precise type as argument of a mutation. The builders have the precise type:
+
+[cols="1,1,1"]
+|===
+|Field |In the schema |In the builders
+
+|`Board.id` |`ID` |`BoardID`
+|`BoardList.id` |`ID` |`ListID`
+|`Todo.id` |`ID` |`TodoID`
+|===
+
+The schema in the library stays as GitLab gave it. The list of the corrections is in `GenerateBuildersTest`. When a new schema has the right type, the generator fails and asks to remove the correction.

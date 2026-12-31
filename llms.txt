@@ -1,0 +1,17 @@
+# GitLab4J GraphQL builders
+
+> Java builders to write queries for the GraphQL API of GitLab. The compiler checks the queries, and the IDE completes them.
+
+The text of the pages in one file, in AsciiDoc: [llms-full.txt](llms-full.txt)
+
+## Pages
+
+- [GitLab4J GraphQL builders](index.html)
+- [User guide](user-guide.html)
+- [Schema](schema.html)
+
+## Project
+
+- [Decisions](adr/index.html)
+- [Build and release](build.html)
+- [GitHub](https://github.com/gitlab4j/gitlab4j-graphql-builders)

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>GitLab4J GraphQL builders</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/setup.js"></script><script defer src="js/site.js"></script>
+<link rel="describedby" href="llms.txt">
+</head>
+<body class="article toc2 toc-left"><div id="banner-container" class="container" role="banner">
+  <div id="banner" class="contained" role="banner">
+    <a id="site-title" href="index.html">GitLab4J GraphQL builders</a>
+    <button id="toggle-nav" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+<nav id="site-nav" aria-label="Site"><ul>
+<li><a href="user-guide.html">User guide</a></li>
+<li><a href="schema.html">Schema</a></li>
+<li><details><summary>Project</summary>
+<ul>
+<li><a href="adr/index.html">Decisions</a></li>
+<li><a href="build.html">Build and release</a></li>
+<li><a href="https://github.com/gitlab4j/gitlab4j-graphql-builders">GitHub</a></li>
+</ul></details></li>
+</ul></nav>
+    <div id="switch-theme">
+      <input type="checkbox" id="switch-theme-checkbox" />
+      <label for="switch-theme-checkbox">Dark Theme</label>
+    </div>
+  </div>
+</div>
+<div id="tocbar-container" class="container" role="navigation">
+  <div id="tocbar" class="contained" role="navigation">
+    <button id="toggle-toc"></button>
+  </div>
+</div>
+<div id="main-container" class="container">
+  <div id="main" class="contained">
+    <div id="doc" class="doc">
+<div id="header">
+<h1>GitLab4J GraphQL builders</h1>
+<div class="details">
+<span id="revnumber">version 1.0.0,</span>
+<span id="revdate">2026-12-31</span>
+</div>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<span id="toc-page-title"><a href="#">GitLab4J GraphQL builders</a></span><ul class="sectlevel1">
+<li><a href="#what-it-is-for">What it is for</a></li>
+<li><a href="#which-library-of-gitlab4j">Which library of GitLab4J?</a></li>
+<li><a href="#documentation">Documentation</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Java builders to write queries for the <a href="https://docs.gitlab.com/api/graphql/">GraphQL API of GitLab</a>. The compiler checks the queries, and the IDE completes them.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-java" data-lang="java">SelectedOperations selected = new GitLabCg()
+        .query(q -&gt; q.project(p -&gt; p.id().name().labels(l -&gt; l.nodes(n -&gt; n.title()), f -&gt; f.after())))
+        .build();</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-it-is-for"><a class="anchor" href="#what-it-is-for"></a>What it is for</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>With GraphQL, a program asks for the fields it needs. The API of GitLab has more than 3000 types: a project wants the classes for its own queries only, not for the whole API.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>You write the queries with the builders of this library.</p>
+</li>
+<li>
+<p><a href="https://github.com/jmini/graphql-client-generator">GraphQL Client Generator</a> generates a client, which only has what you selected.</p>
+</li>
+<li>
+<p>Your program uses this client. It needs neither this library nor the generator.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>The library contains the builders, generated from the schema of GitLab, and the schema itself.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="which-library-of-gitlab4j"><a class="anchor" href="#which-library-of-gitlab4j"></a>Which library of GitLab4J?</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Library</th>
+<th class="tableblock halign-left valign-top">Choose it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/gitlab4j/gitlab4j-api">GitLab4J API</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">You use the REST API: a complete client, nothing to generate</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GitLab4J GraphQL builders</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What you need is only in the GraphQL API, for example the work items, or you want several things in one request</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>They do not depend on each other. A project can use both.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="documentation"><a class="anchor" href="#documentation"></a>Documentation</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="user-guide.html">User guide</a>: from a query to a client</p>
+</li>
+<li>
+<p><a href="schema.html">Schema</a>: where it comes from, and what the builders correct</p>
+</li>
+<li>
+<p><a href="adr/index.html">Architecture decision records</a></p>
+</li>
+<li>
+<p><a href="build.html">Build and release</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Version 1.0.0<br>
+Last updated 2026-12-27 06:10:28 +0100
+</div>
+</div>
+</div>
+  </div>
+</div>
+</body>
+</html>
