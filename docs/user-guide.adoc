@@ -1,0 +1,92 @@
+= User guide
+
+In this guide you write a query for GitLab, and generate a client for it.
+
+== Before you start
+
+You need Java 17 or later, and https://www.jbang.dev[JBang], which runs a single Java file. With Gradle or Maven, see xref:#build-tools[below].
+
+== Write a query and generate the client
+
+Create `GenerateClient.java`, at the root of your project:
+
+[source,java]
+----
+include::../examples/GenerateClient.java[]
+----
+<1> `GitLabCg` is the start of all the queries. Mutations are written the same way, with `.mutation(..)`
+<2> A field with arguments has a second block. The labels come in pages: `after()` selects the argument which asks for the next page
+<3> The schema is in the library
+<4> The package and the name of the interface, then the package of the other classes. These two packages must contain only generated code: their old files are deleted
+<5> Prints what changed
+
+Run it:
+
+[source,shell]
+----
+jbang GenerateClient.java
+----
+
+The result is an interface with one method for each query, and a class for each type that you selected:
+
+[source,java]
+----
+include::../examples/src/main/java/example/gitlab/api/GitLabApi.java[]
+----
+
+`fullPath` is a parameter, although the query does not name it: GitLab requires it.
+
+Commit the generated files. When you need another field, change the query and run the program again.
+
+[#build-tools]
+== With Gradle or Maven
+
+Put the program in its own source set or module: your application must not depend on the builders. The dependencies are the ones of the lines `//DEPS`:
+
+[tabs]
+======
+Gradle::
++
+[source,groovy,subs=attributes+]
+----
+sourceSets {
+    codegen
+}
+
+dependencies {
+    codegenImplementation '{builders-group}:{builders-artifact}:{builders-version}'
+    codegenImplementation 'fr.jmini.graphql-client-generator:graphql-client-generator:1.0.0'
+}
+
+tasks.register('generateClient', JavaExec) {
+    classpath = sourceSets.codegen.runtimeClasspath
+    mainClass = 'GenerateClient'
+}
+----
+
+Maven::
++
+[source,xml,subs=attributes+]
+----
+<dependency>
+    <groupId>{builders-group}</groupId>
+    <artifactId>{builders-artifact}</artifactId>
+    <version>{builders-version}</version>
+</dependency>
+<dependency>
+    <groupId>fr.jmini.graphql-client-generator</groupId>
+    <artifactId>graphql-client-generator</artifactId>
+    <version>1.0.0</version>
+</dependency>
+----
+======
+
+== Use the client
+
+The generated interface is for the type-safe client of https://smallrye.io/smallrye-graphql/[SmallRye GraphQL], used by Quarkus for example. Your program needs this library. Compile it with the option `-parameters`: the variables of the queries then have the names of the parameters, `$fullPath` and not `$arg0`.
+
+For GraphQL documents (`.graphql`), or a class for the dynamic client of SmallRye, use another generator with the same queries.
+
+== More
+
+The documentation of https://github.com/jmini/graphql-client-generator[GraphQL Client Generator] explains what a query can have (names of the classes and methods, unions, input objects), and the options of the clients.

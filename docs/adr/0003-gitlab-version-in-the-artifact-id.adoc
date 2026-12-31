@@ -1,0 +1,40 @@
+= 3. The version of GitLab is in the artifact id
+
+*Status:* accepted +
+*Date:* 2026-12-31
+
+== Context
+
+Two things change this library, independently of each other:
+
+* **GitLab**: a new version each month, with another schema. The right one for a user is the one of their server.
+* **The generator**: other builders for the same schema. The right one is the latest.
+
+One version number can not say both. These solutions were compared:
+
+* **Only semantic versioning**, `1.4.0`: a table has to say which version is for which GitLab. A field removed by GitLab would need a major version, although the library did not change.
+* **The version of GitLab as version**, `18.11.0`: easy to find. But a breaking change of the generator has no place in the number. And build tools take the highest version of a library: a transitive dependency can replace the schema of `18.11` by the one of `19.2`, without a message.
+* **Both in the version**, `18.11-1.0.0`: the order of such versions depends on the build tool, and the update to another GitLab is still proposed as an ordinary one.
+* **The version of GitLab in the artifact id**: used when a library exists for several versions of a platform, as the libraries for Scala (`_2.13`) or the runtimes of Apache Iceberg for Spark (`iceberg-spark-runtime-3.5_2.12`).
+
+== Decision
+
+[source]
+----
+org.gitlab4j:gitlab4j-graphql-builders-19.5:1.0.0
+----
+
+* The group id does not change.
+* The artifact id ends with the version of GitLab, major and minor. The patch versions of GitLab are for corrections: a change of the schema in one of them is a new version of the same artifact.
+* The version is the one of xref:0002-semantic-versioning.adoc[ADR 2]. The same version means the same generator for all the versions of GitLab: a new GitLab is published with the current version, it does not start again at `1.0.0`.
+* The schema comes from a server with a released version of GitLab. `gitlab.com` is between two versions.
+* The Java packages do not change. The Gradle metadata declares the common capability `org.gitlab4j:gitlab4j-graphql-builders`, so two artifacts in the same build are an error.
+
+== Consequences
+
+* The update to another GitLab is a choice, made with the update of the server. The tools which propose updates only propose the ones of the generator.
+* Changing the GitLab version is a change of the artifact id and nothing else, if the fields still exist. The compiler finds the others.
+* Maven does not know the capability: with two artifacts, the first one of the classpath wins without a message.
+* Not every combination exists. A new version of the generator is published for the latest GitLab, and for an older one when somebody needs it.
+* A git tag has both: `19.5-1.0.0`.
+* Each version of GitLab is a new artifact of about 35 MB on Maven Central, two thirds of it Javadoc.

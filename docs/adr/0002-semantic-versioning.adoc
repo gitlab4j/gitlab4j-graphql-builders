@@ -1,0 +1,26 @@
+= 2. Semantic versioning
+
+*Status:* accepted +
+*Date:* 2026-12-27
+
+== Context
+
+The users write their queries with the builders. They need to know if a new version can break this code.
+
+== Decision
+
+The versions follow https://semver.org[Semantic Versioning 2.0.0], from `1.0.0`. The public API is the builders and the schema in the library.
+
+[cols="1,4"]
+|===
+|Version |What can change
+
+|Major |For the same schema, a query which was written with the builders does not compile, or means something else. For example after a major version of GraphQL Client Generator
+|Minor |For the same schema, the builders can do more
+|Patch |Corrections, for example of the type of an id
+|===
+
+== Consequences
+
+* The version says nothing about the schema. A new schema can remove a field, and GitLab decides when: xref:0003-gitlab-version-in-the-artifact-id.adoc[ADR 3] is about this.
+* A new version of the generator is judged by its effect on the builders, not by its own number.

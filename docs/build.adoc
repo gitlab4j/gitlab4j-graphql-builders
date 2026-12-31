@@ -1,0 +1,79 @@
+= Build and release
+
+Built with Gradle 9. A Java 17 toolchain compiles and runs the tests.
+
+== Build
+
+Command to compile and run all the tests:
+
+----
+./gradlew build
+----
+
+The classes in `src/main/java` are generated, do not edit them. `generateBuilders`, a part of `build`, compares them with the schema. When something changed, it updates them and fails: check the difference with git, then run it again.
+
+The build fails if the code written by hand is not formatted. Command to format it, with Spotless:
+
+----
+./gradlew spotlessApply
+----
+
+Command to deploy to your local maven repository:
+
+----
+./gradlew publishToMavenLocal
+----
+
+Command to build the documentation page:
+
+----
+./gradlew asciidoctor
+----
+
+The output of this command is an HTML page located at `<git repo root>/build/docs/html5/index.html`.
+The look comes from https://github.com/jmini/asciidoctorj-site-backend[asciidoctorj-site-backend].
+
+== Update the schema
+
+----
+./gradlew downloadSchema -Purl=https://gitlab.example.com/api/graphql
+./gradlew generateBuilders
+----
+
+The version of GitLab is in the artifact id. Set `gitlabVersion` in `gradle.properties` to the one of the server, without the patch version, and change it in `README.md` and in `examples/GenerateClient.java`. The page _Help_ of the server shows it.
+
+Without `-Purl`, the schema comes from `gitlab.com`, which is between two versions: only for a try, not for a release. If the server needs a token, set the environment variable `GRAPHQL_AUTHORIZATION` to the value of the header `Authorization`.
+
+`examples/GenerateClient.java` is the program of the user guide. Run it again in the folder `examples` when the generated client can be different.
+
+== For project maintainers
+
+A release is published to Maven Central (Central Portal) with https://jreleaser.org/[JReleaser]:
+
+. `publish` writes the artifacts to `build/staging-deploy`. Nothing leaves the computer.
+. `jreleaserDeploy` checks the POM, signs the artifacts, uploads them and waits until they are published. It does nothing for a `SNAPSHOT` version.
+
+JReleaser reads the credentials from environment variables, or from its configuration file in `~/.jreleaser/`:
+
+* `JRELEASER_MAVENCENTRAL_USERNAME`, `JRELEASER_MAVENCENTRAL_PASSWORD`: user token of the Central Portal
+* `JRELEASER_GPG_PUBLIC_KEY`, `JRELEASER_GPG_SECRET_KEY`, `JRELEASER_GPG_PASSPHRASE`
+
+Command to perform a release, from the `main` branch:
+
+----
+./gradlew release -Prelease.useAutomaticVersion=true
+----
+
+The tag has both versions, for example `19.5-1.0.0`.
+
+To publish the same version of the library for another GitLab, update the schema, then give the versions:
+
+----
+./gradlew release -Prelease.useAutomaticVersion=true -Prelease.releaseVersion=1.0.0 -Prelease.newVersion=1.0.1-SNAPSHOT
+----
+
+Command to upload the documentation page on GitHub pages, which is also a part of the release:
+
+----
+./gradlew gitPublishPush
+----

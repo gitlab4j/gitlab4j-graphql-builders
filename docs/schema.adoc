@@ -1,0 +1,44 @@
+= Schema
+
+The builders are generated from the schema of GitLab: the answer of a server to the introspection query. It is in the library, as `/org/gitlab4j/graphql/gitlab-graphqlschema.json`.
+
+== Your server and the schema
+
+The version of GitLab is in the name of the library: `{builders-artifact}` has the schema of GitLab {gitlab-version}. The version after it is the one of the library itself, see xref:adr/0003-gitlab-version-in-the-artifact-id.adoc[ADR 3]. Take the library for the version of your server, or the last one before it.
+
+The schema changes with each version of GitLab. If your server is older than the schema of the library, a field can be missing on the server, and it refuses the query. If your server is newer, you do not see its new fields.
+
+The builders have all the fields of the schema, including the deprecated ones and the ones which need a paid tier of GitLab.
+
+[#experiments]
+== Experiments
+
+GitLab marks a new field as deprecated as long as it is an experiment, for example the query `workItem`. In the builders, only the real deprecations are `@Deprecated`. For an experiment, the Javadoc says `Status: Experiment`: GitLab can change or remove it at any time. `$_addAllFields()` selects neither of them.
+
+The generated client has `@Deprecated` for both, unless the generator gets the same rule as last parameter:
+
+[source,java]
+----
+new SmallRyeClientGenerator(schema, "example.gitlab.api", "GitLabApi", "example.gitlab.model",
+        "gitlab", // <1>
+        Map.of(), // <2>
+        reason -> !reason.contains("Status: Experiment"));
+----
+<1> The name of the client in the configuration
+<2> No Java classes for the scalars of GitLab
+
+[#corrections]
+== Corrections
+
+GitLab returns some ids as `ID`, but expects a precise type as argument of a mutation. The builders have the precise type:
+
+[cols="1,1,1"]
+|===
+|Field |In the schema |In the builders
+
+|`Board.id` |`ID` |`BoardID`
+|`BoardList.id` |`ID` |`ListID`
+|`Todo.id` |`ID` |`TodoID`
+|===
+
+The schema in the library stays as GitLab gave it. The list of the corrections is in `GenerateBuildersTest`. When a new schema has the right type, the generator fails and asks to remove the correction.

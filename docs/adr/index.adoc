@@ -1,0 +1,12 @@
+= Architecture decision records
+
+One file per decision, in the format described in xref:0001-record-architecture-decisions.adoc[ADR 1].
+
+[cols="1,8,2"]
+|===
+|# |Decision |Status
+
+|xref:0001-record-architecture-decisions.adoc[1] |Record architecture decisions |accepted
+|xref:0002-semantic-versioning.adoc[2] |Semantic versioning |accepted
+|xref:0003-gitlab-version-in-the-artifact-id.adoc[3] |The version of GitLab is in the artifact id |accepted
+|===

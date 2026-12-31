@@ -1,0 +1,37 @@
+= GitLab4J GraphQL builders
+
+Java builders to write queries for the https://docs.gitlab.com/api/graphql/[GraphQL API of GitLab]. The compiler checks the queries, and the IDE completes them.
+
+[source,java,indent=0]
+----
+include::../src/test/java/org/gitlab4j/graphql/GitLabBuildersTest.java[tag=query]
+----
+
+== What it is for
+
+With GraphQL, a program asks for the fields it needs. The API of GitLab has more than 3000 types: a project wants the classes for its own queries only, not for the whole API.
+
+. You write the queries with the builders of this library.
+. https://github.com/jmini/graphql-client-generator[GraphQL Client Generator] generates a client, which only has what you selected.
+. Your program uses this client. It needs neither this library nor the generator.
+
+The library contains the builders, generated from the schema of GitLab, and the schema itself.
+
+== Which library of GitLab4J?
+
+[cols="1,2"]
+|===
+|Library |Choose it when
+
+|https://github.com/gitlab4j/gitlab4j-api[GitLab4J API] |You use the REST API: a complete client, nothing to generate
+|GitLab4J GraphQL builders |What you need is only in the GraphQL API, for example the work items, or you want several things in one request
+|===
+
+They do not depend on each other. A project can use both.
+
+== Documentation
+
+* xref:user-guide.adoc[User guide]: from a query to a client
+* xref:schema.adoc[Schema]: where it comes from, and what the builders correct
+* xref:adr/index.adoc[Architecture decision records]
+* xref:build.adoc[Build and release]

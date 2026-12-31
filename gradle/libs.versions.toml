@@ -1,0 +1,18 @@
+[versions]
+asciidoctorj = "3.1.0"
+asciidoctorDiagram = "3.2.1"
+graphql-client-generator = "1.0.0"
+genovify = "1.0.0"
+junit = "5.13.4"
+junit-platform = "1.13.4"
+
+[libraries]
+asciidoctorj-site-backend = { module = "fr.jmini.asciidoctorj:site-backend", version = "1.0.0" }
+asciidoctorj-diagram-plantuml = { module = "org.asciidoctor:asciidoctorj-diagram-plantuml", version = "1.2026.2" }
+graphql-builder-api = { module = "fr.jmini.graphql-client-generator:graphql-builder-api", version.ref = "graphql-client-generator" }
+graphql-builder-generator = { module = "fr.jmini.graphql-client-generator:graphql-builder-generator", version.ref = "graphql-client-generator" }
+graphql-client-generator = { module = "fr.jmini.graphql-client-generator:graphql-client-generator", version.ref = "graphql-client-generator" }
+genovify-testing = { module = "fr.jmini.genovify:genovify-testing", version.ref = "genovify" }
+junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
+junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }

@@ -1,0 +1,247 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'com.diffplug.spotless'
+    // The site made from 'docs/': https://jmini.github.io/gradle-conventions/plugins.html#docs
+    id 'fr.jmini.gradle.docs-conventions'
+    id 'net.researchgate.release'
+    id 'org.jreleaser'
+}
+
+wrapper {
+    gradleVersion = '9.8.2'
+}
+
+def repositoryPath = 'build/staging-deploy'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withJavadocJar()
+    withSourcesJar()
+}
+
+// The version of GitLab is in the artifact id (ADR 3)
+def artifactName = "gitlab4j-graphql-builders-$gitlabVersion"
+base {
+    archivesName = artifactName
+}
+// The same capability for all the versions of GitLab: two of them in the same build are an error.
+// The first one is the default one, which is lost when another one is declared
+['apiElements', 'runtimeElements'].each { name ->
+    configurations.named(name) {
+        outgoing.capability("$project.group:$artifactName:$project.version")
+        outgoing.capability("$project.group:gitlab4j-graphql-builders:$project.version")
+    }
+}
+
+sourceSets {
+    generateBuilders
+}
+
+dependencies {
+    // The only dependency of the generated builders
+    api libs.graphql.builder.api
+
+    generateBuildersImplementation libs.graphql.builder.generator
+    generateBuildersImplementation libs.genovify.testing
+    generateBuildersImplementation libs.junit.api
+    generateBuildersRuntimeOnly libs.junit.engine
+    generateBuildersRuntimeOnly libs.junit.launcher
+
+    testImplementation libs.graphql.client.generator
+    testImplementation libs.junit.api
+    testRuntimeOnly libs.junit.engine
+    testRuntimeOnly libs.junit.launcher
+}
+
+def schemaFile = 'src/main/resources/org/gitlab4j/graphql/gitlab-graphqlschema.json'
+
+// ./gradlew downloadSchema -Purl=https://gitlab.example.com/api/graphql
+tasks.register('downloadSchema', JavaExec) {
+    description = 'Updates the schema with the one of a GitLab server'
+    classpath = sourceSets.generateBuilders.runtimeClasspath
+    mainClass = 'fr.jmini.gqlcg.schema.DownloadSchema'
+    args providers.gradleProperty('url').getOrElse('https://gitlab.com/api/graphql'), schemaFile
+}
+
+// Updates 'src/main/java', and fails if something changed: the second run passes
+def generateBuilders = tasks.register('generateBuilders', Test) {
+    testClassesDirs = sourceSets.generateBuilders.output.classesDirs
+    classpath = sourceSets.generateBuilders.runtimeClasspath
+    maxHeapSize = '1g'
+    doNotTrackState('It compares the generated files, which are not inputs: an edit by hand must be found')
+    mustRunAfter 'downloadSchema'
+}
+tasks.named('compileJava') { mustRunAfter generateBuilders }
+tasks.named('processResources') { mustRunAfter 'downloadSchema' }
+tasks.named('check') { dependsOn generateBuilders }
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-deprecation'
+}
+
+tasks.named('javadoc') {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+spotless {
+    java {
+        // Same format as gitlab4j-api, for the code which is not generated
+        target 'src/generateBuilders/**/*.java', 'src/test/**/*.java'
+        palantirJavaFormat()
+        importOrder 'java', 'javax', 'jakarta', 'org', 'com', ''
+        removeUnusedImports()
+    }
+}
+
+publishing {
+    repositories {
+        maven {
+            url = file(repositoryPath)
+        }
+    }
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = artifactName
+            // Maven does not know the capabilities
+            suppressPomMetadataWarningsFor('apiElements')
+            suppressPomMetadataWarningsFor('runtimeElements')
+            pom {
+                name = 'GitLab4J GraphQL builders'
+                description = "Java builders to write queries for the GraphQL API of GitLab $gitlabVersion, and generate clients from them"
+                packaging = 'jar'
+                url = "https://github.com/${githubRepositoryOwner}/${githubRepositoryName}"
+                licenses {
+                    license {
+                        name = 'The MIT License (MIT)'
+                        url = 'http://opensource.org/licenses/MIT'
+                        distribution = 'repo'
+                    }
+                }
+                developers {
+                    developer {
+                        id = "$githubRepositoryOwner"
+                        url = "https://github.com/orgs/${githubRepositoryOwner}/people"
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/${githubRepositoryOwner}/${githubRepositoryName}.git"
+                    developerConnection = "scm:git:https://github.com/${githubRepositoryOwner}/${githubRepositoryName}.git"
+                    url = "https://github.com/${githubRepositoryOwner}/${githubRepositoryName}/"
+                }
+            }
+        }
+    }
+}
+
+asciidoctor {
+    // Included in the pages
+    inputs.files('src/test/java/org/gitlab4j/graphql/GitLabBuildersTest.java', fileTree('examples'))
+    attributes 'site-title': 'GitLab4J GraphQL builders', 'llms-full-pages': '!Project',
+        'builders-group': "$project.group",
+        'builders-artifact': artifactName,
+        'gitlab-version': gitlabVersion,
+        'builders-version': '1.0.0',
+        'icons': 'font',
+        'sectanchors': 'true'
+}
+
+jreleaser {
+    signing {
+        active = 'RELEASE'
+        armored = true
+    }
+    deploy {
+        maven {
+            mavenCentral {
+                gitlab4j {
+                    active = 'RELEASE'
+                    namespace = 'org.gitlab4j'
+                    url = 'https://central.sonatype.com/api/v1/publisher'
+                    stagingRepository(repositoryPath)
+                    retryDelay = 30
+                    maxRetries = 150
+                }
+            }
+        }
+    }
+    release {
+        // Only the deployment: the tag comes from the release plugin, the GitHub release is created by hand
+        generic {
+            skipRelease = true
+            // Not used, but 'jreleaserConfig' fails without a value
+            token = 'none'
+            tagName = "$gitlabVersion-{{projectVersion}}"
+        }
+    }
+}
+
+release {
+    buildTasks = [
+        'checkLastVersionValue',
+        'clean',
+        'build',
+        'publish',
+        'asciidoctor',
+        'jreleaserDeploy',
+        'gitPublishPush'
+    ]
+    // For example '19.5-1.0.0'
+    tagTemplate = "$gitlabVersion-\$version"
+    git {
+        requireBranch.set('main')
+    }
+}
+
+def checkLastVersionValueTask = tasks.register('checkLastVersionValue') {
+    doLast {
+        if(version.endsWith('SNAPSHOT')) {
+            throw new GradleException("version '$version' ends with SNAPSHOT, this is not a release build!")
+        }
+        if(lastVersion != version) {
+            throw new GradleException("lastVersion '$lastVersion' does not match version '$version', fix it in the 'gradle.properties' file.")
+        }
+    }
+}
+
+def updateLastVersionValueTask = tasks.register('updateLastVersionValue') {
+    doLast {
+        def propertiesFile = file('gradle.properties')
+        def content = propertiesFile.text
+        def newVersion = project.findProperty('release.releaseVersion') ?: version.replace('-SNAPSHOT', '')
+        content = content.replaceAll("lastVersion=[0-9a-z\\.\\-]+", "lastVersion=" + newVersion)
+        propertiesFile.text = content
+    }
+}
+
+tasks.named('unSnapshotVersion') {
+    dependsOn updateLastVersionValueTask
+}
+
+tasks.named('asciidoctor') {
+    mustRunAfter checkLastVersionValueTask, 'clean'
+}
+tasks.named('publish') {
+    mustRunAfter checkLastVersionValueTask, 'clean'
+}
+tasks.named('jreleaserDeploy') {
+    dependsOn 'build', 'publish'
+    // An upload to Maven Central can not be undone: a broken link in the site has to stop the release before
+    mustRunAfter checkLastVersionValueTask, 'asciidoctor'
+}
+tasks.named('gitPublishPush') {
+    mustRunAfter 'jreleaserDeploy'
+}

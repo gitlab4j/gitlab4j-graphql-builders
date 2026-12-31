@@ -1,0 +1,6 @@
+* xref:user-guide.adoc[User guide]
+* xref:schema.adoc[Schema]
+* Project
+** xref:adr/index.adoc[Decisions]
+** xref:build.adoc[Build and release]
+** https://github.com/{gh-repo-owner}/{gh-repo-name}[GitHub]
